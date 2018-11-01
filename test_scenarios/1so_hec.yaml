@@ -11,7 +11,7 @@ services:
       splunknet:
         aliases:
           - so1
-    image: splunk-debian-9
+    image: ${SPLUNK_IMAGE:-splunk/splunk:latest}
     container_name: so1
     environment:
       - SPLUNK_START_ARGS=--accept-license
