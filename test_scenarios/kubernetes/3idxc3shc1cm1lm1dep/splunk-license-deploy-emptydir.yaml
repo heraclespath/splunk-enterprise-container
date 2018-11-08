@@ -31,7 +31,7 @@ spec:
             - name: SPLUNK_ROLE
               value: splunk_license_master
             - name: SPLUNK_LICENSE_URI
-              value: http://splunk-defaults/Splunk_Enterprise_NFR_Q3FY19.lic
+              value: http://splunk-defaults/mySplunkLicense.lic
             - name: SPLUNK_PASSWORD
               value: helloworld
             - name: SPLUNK_START_ARGS
