@@ -40,8 +40,8 @@ RUN groupadd -r ${SPLUNK_GROUP} \
 
 USER ${SPLUNK_USER}
 COPY splunk-ansible ${SPLUNK_ANSIBLE_HOME}
-COPY [ "uf/debian-9/entrypoint.sh", "uf/debian-9/checkstate.sh", "uf/debian-9/createdefaults.py", "/sbin/"]
-COPY [ "uf/debian-9/bin/ta-dockerlogs_fileinput.tar.gz", "uf/debian-9/bin/ta-dockerstats.tar.gz", "/tmp/" ]
+COPY [ "uf/common-files/entrypoint.sh", "uf/common-files/checkstate.sh", "uf/common-files/createdefaults.py", "/sbin/"]
+COPY [ "uf/common-files/bin/ta-dockerlogs_fileinput.tar.gz", "uf/common-files/bin/ta-dockerstats.tar.gz", "/tmp/" ]
 
 EXPOSE 8089 8088 9997
 VOLUME [ "/opt/splunkforwarder/etc", "/opt/splunkforwarder/var" ]
