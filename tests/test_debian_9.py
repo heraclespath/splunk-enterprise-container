@@ -197,6 +197,8 @@ class TestDebian9(object):
                         continue
                     self.logger.error(e)
                     return False
+                finally:
+                    time.sleep(5)
         return True
     
     def get_container_logs(self, container_id):
@@ -279,15 +281,17 @@ class TestDebian9(object):
         self.client.remove_container(cid.get("Id"), v=True, force=True)
         assert "License not accepted, please ensure the environment variable SPLUNK_START_ARGS contains the '--accept-license' flag" in output
     
-    @pytest.mark.skipif(os.path.isfile("/.dockerenv"), reason="Volume mounting is wonky from within another container")
     def test_adhoc_1so_using_default_yml(self):
         # Generate default.yml
         cid = self.client.create_container(SPLUNK_IMAGE_NAME, tty=True, command="create-defaults")
         self.client.start(cid.get("Id"))
         output = self.get_container_logs(cid.get("Id"))
         self.client.remove_container(cid.get("Id"), v=True, force=True)
-        password = re.search("password: (.*)", output).group(1).strip()
+        password = re.search("  password: (.*)", output).group(1).strip()
         assert password
+        # Set the splunk.secret key
+        output = re.sub(r'  secret: null', r'  secret: hello-world', output)
+        # Write the default.yml to a file
         with open(os.path.join(FIXTURES_DIR, "default.yml"), "w") as f:
             f.write(output)
         # Create the container and mount the default.yml
@@ -304,17 +308,22 @@ class TestDebian9(object):
             # Poll for the container to be healthy
             for _ in range(10):
                 try:
-                    containers = self.client.containers(name=splunk_container_name)
+                    containers = self.client.containers(filters={"name": splunk_container_name})
                     if "healthy" in containers[0]["Status"]:
                         break
                 except Exception as e:
                     self.logger.error(e)
+                finally:
                     time.sleep(5)
             # Check splunkd
             time.sleep(10)
             splunkd_port = self.client.port(cid.get("Id"), 8089)
             resp = requests.get("https://localhost:{}/services/server/info".format(splunkd_port[0]["HostPort"]), auth=("admin", password), verify=False)
             assert resp.status_code == 200
+            # Check the splunk.secret file
+            exec_obj = self.client.exec_create(cid, "cat /opt/splunk/etc/auth/splunk.secret", user="splunk")
+            stdout = self.client.exec_start(exec_obj)
+            assert "hello-world" in stdout
         except Exception as e:
             self.logger.error(e)
             assert False
@@ -396,9 +405,19 @@ class TestDebian9(object):
         assert len(containers) == 1
         so1 = containers[0]
         splunk_hec_port = self.client.port(so1["Id"], 8088)
-        resp = requests.post("https://localhost:{}/services/collector/event".format(splunk_hec_port[0]["HostPort"]), 
-                             headers={"Authorization": "Splunk abcd1234"}, json={"event": "hello world"}, verify=False)
-        assert resp.status_code == 200
+        retry_attempts = 10
+        for i in range(retry_attempts):
+            try:
+                resp = requests.post("https://localhost:{}/services/collector/event".format(splunk_hec_port[0]["HostPort"]), 
+                                     headers={"Authorization": "Splunk abcd1234"}, json={"event": "hello world"}, verify=False)
+                assert resp.status_code == 200 
+                break
+            except Exception as e:
+                self.logger.error(e)
+                if i == retry_attempts-1:
+                    assert False
+            finally:
+                time.sleep(5)
 
     def test_compose_1so_apps(self):
         # Tar the app before spinning up the scenario
@@ -415,14 +434,24 @@ class TestDebian9(object):
         containers = self.client.containers(filters={"label": "com.docker.compose.project={}".format(self.project_name)})
         assert len(containers) == 2
         for container in containers:
-        	if "nginx" in container["Image"]:
-        		continue
-        	splunkd_port = self.client.port(container["Id"], 8089)
-        	resp = requests.get("https://localhost:{}/servicesNS/nobody/splunk_app_example/configs/conf-app/launcher?output_mode=json".format(splunkd_port[0]["HostPort"]), 
-        						 auth=("admin", self.password), verify=False)
-        	assert resp.status_code == 200 
-        	output = json.loads(resp.content)
-        	assert output["entry"][0]["content"]["version"] == "0.0.1"
+            if "nginx" in container["Image"]:
+                continue
+            splunkd_port = self.client.port(container["Id"], 8089)
+            retry_attempts = 10
+            for i in range(retry_attempts):
+                try:
+                    resp = requests.get("https://localhost:{}/servicesNS/nobody/splunk_app_example/configs/conf-app/launcher?output_mode=json".format(splunkd_port[0]["HostPort"]), 
+                                        auth=("admin", self.password), verify=False)
+                    assert resp.status_code == 200 
+                    output = json.loads(resp.content)
+                    assert output["entry"][0]["content"]["version"] == "0.0.1"
+                    break
+                except Exception as e:
+                    self.logger.error(e)
+                    if i == retry_attempts-1:
+                        assert False
+                finally:
+                    time.sleep(5)
         try:
             os.remove(EXAMPLE_APP_TGZ)
         except OSError as e:
@@ -443,9 +472,19 @@ class TestDebian9(object):
         assert len(containers) == 1
         uf1 = containers[0]
         splunk_hec_port = self.client.port(uf1["Id"], 8088)
-        resp = requests.post("https://localhost:{}/services/collector/event".format(splunk_hec_port[0]["HostPort"]), 
-                             headers={"Authorization": "Splunk abcd1234"}, json={"event": "hello world"}, verify=False)
-        assert resp.status_code == 200
+        retry_attempts = 10
+        for i in range(retry_attempts):
+            try:
+                resp = requests.post("https://localhost:{}/services/collector/event".format(splunk_hec_port[0]["HostPort"]), 
+                                     headers={"Authorization": "Splunk abcd1234"}, json={"event": "hello world"}, verify=False)
+                assert resp.status_code == 200 
+                break
+            except Exception as e:
+                self.logger.error(e)
+                if i == retry_attempts-1:
+                    assert False
+            finally:
+                time.sleep(5)
 
     def test_compose_1uf_apps(self):
         # Tar the app before spinning up the scenario
@@ -462,14 +501,24 @@ class TestDebian9(object):
         containers = self.client.containers(filters={"label": "com.docker.compose.project={}".format(self.project_name)})
         assert len(containers) == 2
         for container in containers:
-        	if "nginx" in container["Image"]:
-        		continue
-        	splunkd_port = self.client.port(container["Id"], 8089)
-        	resp = requests.get("https://localhost:{}/servicesNS/nobody/splunk_app_example/configs/conf-app/launcher?output_mode=json".format(splunkd_port[0]["HostPort"]), 
-        						 auth=("admin", self.password), verify=False)
-        	assert resp.status_code == 200 
-        	output = json.loads(resp.content)
-        	assert output["entry"][0]["content"]["version"] == "0.0.1"
+            if "nginx" in container["Image"]:
+                continue
+            splunkd_port = self.client.port(container["Id"], 8089)
+            retry_attempts = 10
+            for i in range(retry_attempts):
+                try:
+                    resp = requests.get("https://localhost:{}/servicesNS/nobody/splunk_app_example/configs/conf-app/launcher?output_mode=json".format(splunkd_port[0]["HostPort"]), 
+                                        auth=("admin", self.password), verify=False)
+                    assert resp.status_code == 200 
+                    output = json.loads(resp.content)
+                    assert output["entry"][0]["content"]["version"] == "0.0.1"
+                    break
+                except Exception as e:
+                    self.logger.error(e)
+                    if i == retry_attempts-1:
+                        assert False
+                finally:
+                    time.sleep(5)
         try:
             os.remove(EXAMPLE_APP_TGZ)
         except OSError as e:
