@@ -4,10 +4,6 @@ networks:
   splunknet:
     driver: bridge
     attachable: true
-  
-volumes:
-  so1-etc:
-  so1-var:
 
 services:
   sh1:
@@ -33,9 +29,6 @@ services:
       - 8089
     volumes:
       - ./defaults:/tmp/defaults
-      - so1-etc:/opt/splunk/etc
-      - so1-var:/opt/splunk/var
-      
 
   sh2:
     networks:
@@ -60,8 +53,6 @@ services:
       - 8089
     volumes:
       - ./defaults:/tmp/defaults
-      - so1-etc:/opt/splunk/etc
-      - so1-var:/opt/splunk/var
 
   sh3:
     networks:
@@ -86,8 +77,6 @@ services:
       - 8089
     volumes:
       - ./defaults:/tmp/defaults
-      - so1-etc:/opt/splunk/etc
-      - so1-var:/opt/splunk/var
 
   cm1:
     networks:
@@ -112,8 +101,6 @@ services:
       - 8089
     volumes:
       - ./defaults:/tmp/defaults
-      - so1-etc:/opt/splunk/etc
-      - so1-var:/opt/splunk/var
 
   idx1:
     networks:
@@ -138,8 +125,6 @@ services:
       - 8089
     volumes:
       - ./defaults:/tmp/defaults
-      - so1-etc:/opt/splunk/etc
-      - so1-var:/opt/splunk/var
 
   idx2:
     networks:
@@ -164,8 +149,6 @@ services:
       - 8089
     volumes:
       - ./defaults:/tmp/defaults
-      - so1-etc:/opt/splunk/etc
-      - so1-var:/opt/splunk/var
 
   idx3:
     networks:
@@ -190,5 +173,4 @@ services:
       - 8089
     volumes:
       - ./defaults:/tmp/defaults
-      - so1-etc:/opt/splunk/etc
-      - so1-var:/opt/splunk/var
+  
