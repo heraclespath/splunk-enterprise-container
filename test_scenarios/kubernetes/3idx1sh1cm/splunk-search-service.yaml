@@ -3,15 +3,15 @@ apiVersion: v1
 kind: Service
 metadata:
   name: search 
-  #namespace: splunk
   labels:
     app: splunk
+    role: splunk_search_head
     tier: search 
 spec:
-  #type: LoadBalancer
   selector:
     app: splunk
     role: splunk_search_head
+    tier: search
   ports:
     - name: splunkweb
       port: 8000
