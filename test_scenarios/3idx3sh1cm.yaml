@@ -4,10 +4,6 @@ networks:
   splunknet:
     driver: bridge
     attachable: true
-  
-volumes:
-  so1-etc:
-  so1-var:
 
 services:
   sh1:
@@ -15,7 +11,7 @@ services:
       splunknet:
         aliases:
           - sh1
-    image: splunk/splunk:latest
+    image: ${SPLUNK_IMAGE:-splunk/splunk:latest}
     command: start
     hostname: sh1
     container_name: sh1
@@ -33,16 +29,13 @@ services:
       - 8089
     volumes:
       - ./defaults:/tmp/defaults
-      - so1-etc:/opt/splunk/etc
-      - so1-var:/opt/splunk/var
-      
 
   sh2:
     networks:
       splunknet:
         aliases:
           - sh2
-    image: splunk/splunk:latest
+    image: ${SPLUNK_IMAGE:-splunk/splunk:latest}
     command: start
     hostname: sh2
     container_name: sh2
@@ -60,15 +53,13 @@ services:
       - 8089
     volumes:
       - ./defaults:/tmp/defaults
-      - so1-etc:/opt/splunk/etc
-      - so1-var:/opt/splunk/var
 
   sh3:
     networks:
       splunknet:
         aliases:
           - sh3
-    image: splunk/splunk:latest
+    image: ${SPLUNK_IMAGE:-splunk/splunk:latest}
     command: start
     hostname: sh3
     container_name: sh3
@@ -86,15 +77,13 @@ services:
       - 8089
     volumes:
       - ./defaults:/tmp/defaults
-      - so1-etc:/opt/splunk/etc
-      - so1-var:/opt/splunk/var
 
   cm1:
     networks:
       splunknet:
         aliases:
           - cm1
-    image: splunk/splunk:latest
+    image: ${SPLUNK_IMAGE:-splunk/splunk:latest}
     command: start
     hostname: cm1
     container_name: cm1
@@ -112,15 +101,13 @@ services:
       - 8089
     volumes:
       - ./defaults:/tmp/defaults
-      - so1-etc:/opt/splunk/etc
-      - so1-var:/opt/splunk/var
 
   idx1:
     networks:
       splunknet:
         aliases:
           - idx1
-    image: splunk/splunk:latest
+    image: ${SPLUNK_IMAGE:-splunk/splunk:latest}
     command: start
     hostname: idx1
     container_name: idx1
@@ -138,15 +125,13 @@ services:
       - 8089
     volumes:
       - ./defaults:/tmp/defaults
-      - so1-etc:/opt/splunk/etc
-      - so1-var:/opt/splunk/var
 
   idx2:
     networks:
       splunknet:
         aliases:
           - idx2
-    image: splunk/splunk:latest
+    image: ${SPLUNK_IMAGE:-splunk/splunk:latest}
     command: start
     hostname: idx2
     container_name: idx2
@@ -164,15 +149,13 @@ services:
       - 8089
     volumes:
       - ./defaults:/tmp/defaults
-      - so1-etc:/opt/splunk/etc
-      - so1-var:/opt/splunk/var
 
   idx3:
     networks:
       splunknet:
         aliases:
           - idx3
-    image: splunk/splunk:latest
+    image: ${SPLUNK_IMAGE:-splunk/splunk:latest}
     command: start
     hostname: idx3
     container_name: idx3
@@ -190,5 +173,4 @@ services:
       - 8089
     volumes:
       - ./defaults:/tmp/defaults
-      - so1-etc:/opt/splunk/etc
-      - so1-var:/opt/splunk/var
+  
